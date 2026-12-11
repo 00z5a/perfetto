@@ -282,10 +282,22 @@ class TraceProcessor:
     summary.ParseFromString(response.proto_summary)
     return summary
 
-  def enable_metatrace(self) -> bytes:
+  def enable_metatrace(self,
+                       categories: Union[str, list[str], None] = None) -> bytes:
     """Enable metatrace for the currently running trace_processor.
+
+    Args:
+      categories: The metatrace categories to record, as a category name or a
+        list of names. The valid names are `QUERY_TIMELINE`, `QUERY_DETAILED`,
+        `FUNCTION_CALL`, `DB` and `API_TIMELINE`, plus `ALL` for all of them.
+        Defaults to `QUERY_TIMELINE` and `API_TIMELINE`.
+
+    Raises:
+      ValueError: If a category name is not valid.
     """
-    return self._backend.enable_metatrace()
+    if isinstance(categories, str):
+      categories = [categories]
+    return self._backend.enable_metatrace(categories)
 
   def disable_and_read_metatrace(self) -> bytes:
     """Disable and return the metatrace formed from the currently running

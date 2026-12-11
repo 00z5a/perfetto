@@ -124,7 +124,8 @@ class TraceProcessorRpc(TraceProcessorBackend):
   # so fail with a clear message.
   # TODO(gabiyev): implement these over the RPC protocol in a follow-up.
 
-  def enable_metatrace(self) -> NoReturn:
+  def enable_metatrace(self,
+                       categories: Optional[list[str]] = None) -> NoReturn:
     raise _not_supported_yet('enable_metatrace()')
 
   def disable_and_read_metatrace(self) -> NoReturn:

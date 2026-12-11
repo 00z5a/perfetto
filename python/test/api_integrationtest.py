@@ -861,6 +861,32 @@ class TestApi(unittest.TestCase):
       finally:
         os.unlink(output_path)
 
+  def metatrace_slice_names(self, tp, **enable_args):
+    tp.enable_metatrace(**enable_args)
+    tp.query('select count(1) from slice')
+    metatrace = tp.disable_and_read_metatrace()
+    with create_tp(trace=io.BytesIO(metatrace)) as metatrace_tp:
+      return {row.name for row in metatrace_tp.query('select name from slice')}
+
+  def test_metatrace_default_categories(self):
+    with create_tp(trace=example_android_trace_path()) as tp:
+      self.assertIn('RPC_QUERY', self.metatrace_slice_names(tp))
+
+  def test_metatrace_selected_categories(self):
+    with create_tp(trace=example_android_trace_path()) as tp:
+      default_names = self.metatrace_slice_names(tp)
+      api_names = self.metatrace_slice_names(tp, categories='API_TIMELINE')
+      self.assertIn('RPC_QUERY', api_names)
+      self.assertLess(api_names, default_names)
+      self.assertEqual(
+          self.metatrace_slice_names(tp, categories=['NONE']), set())
+      self.assertEqual(self.metatrace_slice_names(tp, categories=[]), set())
+
+  def test_metatrace_unknown_category(self):
+    with create_tp(trace=example_android_trace_path()) as tp:
+      with self.assertRaisesRegex(ValueError, 'NOT_A_CATEGORY'):
+        tp.enable_metatrace(categories=['NOT_A_CATEGORY'])
+
 
 class TestApiUnixSession(unittest.TestCase):
   """Tests TraceProcessor(remote=...) against a real `server unix` session."""

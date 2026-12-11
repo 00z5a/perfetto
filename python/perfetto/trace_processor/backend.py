@@ -47,7 +47,7 @@ class TraceProcessorBackend(abc.ABC):
     ...
 
   @abc.abstractmethod
-  def enable_metatrace(self) -> bytes:
+  def enable_metatrace(self, categories: Optional[list[str]] = None) -> bytes:
     ...
 
   @abc.abstractmethod

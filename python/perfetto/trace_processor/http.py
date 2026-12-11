@@ -20,6 +20,20 @@ from typing import Any, BinaryIO, Optional, Union
 from perfetto.trace_processor.protos import ProtoFactory
 from perfetto.trace_processor.backend import TraceProcessorBackend
 
+# The categories recorded by enable_metatrace() when none are given. They match
+# the default of MetatraceConfig in the C++ API: an /enable_metatrace request
+# which names no categories enables none at all.
+_DEFAULT_METATRACE_CATEGORIES = ['QUERY_TIMELINE', 'API_TIMELINE']
+
+
+def _encode_varint(value: int) -> bytes:
+  out = bytearray()
+  while value > 0x7f:
+    out.append((value & 0x7f) | 0x80)
+    value >>= 7
+  out.append(value)
+  return bytes(out)
+
 
 class TraceProcessorHttp(TraceProcessorBackend):
 
@@ -84,8 +98,24 @@ class TraceProcessorHttp(TraceProcessorBackend):
       result.ParseFromString(f.read())
       return result
 
-  def enable_metatrace(self) -> bytes:
-    self.conn.request('GET', '/enable_metatrace')
+  def enable_metatrace(self, categories: Optional[list[str]] = None) -> bytes:
+    if categories is None:
+      categories = _DEFAULT_METATRACE_CATEGORIES
+    categories_enum = self.protos.descriptor_pool.FindEnumTypeByName(
+        'perfetto.protos.MetatraceCategories')
+    bitmask = 0
+    for name in categories:
+      value = categories_enum.values_by_name.get(name)
+      if value is None:
+        valid = ', '.join(categories_enum.values_by_name)
+        raise ValueError(
+            f'Unknown metatrace category: {name} (valid categories: {valid})')
+      bitmask |= value.number
+    # EnableMetatraceArgs.categories is a bitmask but is declared as an enum, so
+    # protobuf refuses to set it to a combination of the enum values. The
+    # message is a single varint field (number 1), so encode it directly.
+    body = b'\x08' + _encode_varint(bitmask)
+    self.conn.request('POST', '/enable_metatrace', body=body)
     with self.conn.getresponse() as f:
       return f.read()
 

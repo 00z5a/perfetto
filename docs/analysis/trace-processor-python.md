@@ -363,6 +363,16 @@ tp_meta = TraceProcessor(trace='tp_metatrace.pftrace')
 tp_meta.query('select * from slice')
 ```
 
+By default `enable_metatrace()` records the `QUERY_TIMELINE` and `API_TIMELINE`
+categories. To record other categories, pass their names:
+
+```python
+tp.enable_metatrace(categories=['QUERY_DETAILED', 'FUNCTION_CALL'])
+```
+
+The categories are `QUERY_TIMELINE`, `QUERY_DETAILED`, `FUNCTION_CALL`, `DB` and
+`API_TIMELINE`. `ALL` enables all of them.
+
 ### Metric (Deprecated)
 
 The `metric()` function takes in a list of trace metrics and returns the results
